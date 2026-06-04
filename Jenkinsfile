@@ -8,9 +8,11 @@ pipeline {
         IMAGE_TAG      = "v1"
         ECR_REGISTRY   = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         IMAGE_URI      = "${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
+        EC2_HOST       = "<EC2-IP>"
     }
 
     stages {
+
         stage('Checkout Code') {
             steps {
                 checkout scm
@@ -59,11 +61,33 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy to EC2') {
+            steps {
+                sh """
+                
+                 aws ecr get-login-password --region $AWS_REGION | \
+                    docker login --username AWS --password-stdin $ECR_REGISTRY
+
+                    docker pull $IMAGE_URI
+
+                    docker stop demo-app-setup || true
+
+                    docker rm demo-app-setup || true
+
+                    docker run -d \
+                        --name demo-app-setup \
+                        -p 80:3000 \
+                        ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
+
+                """
+            }
+        }
     }
 
     post {
         success {
-            echo "Docker image pushed successfully to AWS ECR: ${IMAGE_URI}"
+            echo "Docker image pushed to ECR and deployed to EC2 successfully."
         }
 
         failure {
@@ -71,3 +95,4 @@ pipeline {
         }
     }
 }
+        
