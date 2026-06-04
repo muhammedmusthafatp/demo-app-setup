@@ -65,8 +65,8 @@ pipeline {
         stage('Deploy to EC2') {
             steps {
                 sh """
-
-                    aws ecr get-login-password --region $AWS_REGION | \
+                
+                 aws ecr get-login-password --region $AWS_REGION | \
                     docker login --username AWS --password-stdin $ECR_REGISTRY
 
                     docker pull $IMAGE_URI
@@ -79,7 +79,7 @@ pipeline {
                         --name demo-app-setup \
                         -p 80:3000 \
                         ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:${IMAGE_TAG}
-                
+
                 """
             }
         }
@@ -95,3 +95,4 @@ pipeline {
         }
     }
 }
+        
